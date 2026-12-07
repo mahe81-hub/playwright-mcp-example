@@ -1,12 +1,45 @@
 import { env } from 'cloudflare:workers';
-
 import { createMcpAgent } from '@cloudflare/playwright-mcp';
 
 export const PlaywrightMCP = createMcpAgent(env.BROWSER);
 
 export default {
-  fetch(request: Request, env: Env, ctx: ExecutionContext) {
-    const { pathname }  = new URL(request.url);
+  async fetch(request: Request, env: Env, ctx: ExecutionContext) {
+    const { pathname } = new URL(request.url);
+
+    if (pathname === '/browser-check') {
+      try {
+        const session = await env.BROWSER.launch();
+
+        const response = await session.webSocket.fetch(
+          'https://browser-binding.invalid',
+          { headers: { Upgrade: 'websocket' } }
+        );
+
+        if (!response.webSocket) {
+          await env.BROWSER.closeSession(session.sessionId);
+          return Response.json({
+            ok: false,
+            stage: 'websocket',
+            status: response.status
+          });
+        }
+
+        response.webSocket.accept();
+        response.webSocket.close();
+        await env.BROWSER.closeSession(session.sessionId);
+
+        return Response.json({
+          ok: true,
+          result: 'Browser und WebSocket funktionieren'
+        });
+      } catch (error) {
+        return Response.json({
+          ok: false,
+          error: String(error)
+        });
+      }
+    }
 
     switch (pathname) {
       case '/sse':
