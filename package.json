@@ -13,7 +13,7 @@
   },
   "license": "Apache-2.0",
   "scripts": {
-    "build": "tsc",
+    "build": "build": "wrangler types && tsc",,
     "deploy": "wrangler deploy"
   },
   "dependencies": {
