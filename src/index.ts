@@ -1,8 +1,15 @@
-import { env } from 'cloudflare:workers';
 
+import { env } from 'cloudflare:workers';
+import { endpointURLString } from '@cloudflare/playwright';
 import { createMcpAgent } from '@cloudflare/playwright-mcp';
 
-export const PlaywrightMCP = createMcpAgent(env.BROWSER);
+// Browser nach 5 Minuten Inaktivität schließen
+// @ts-ignore
+const browserEndpoint = endpointURLString(env.BROWSER, {
+  keepAlive: 300_000,
+});
+
+export const PlaywrightMCP = createMcpAgent(browserEndpoint);
 
 export default {
   fetch(request: Request, env: Env, ctx: ExecutionContext) {
