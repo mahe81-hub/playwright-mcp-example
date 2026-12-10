@@ -51,6 +51,10 @@ Use the Worker URL as the remote MCP server URL and configure the required stati
 
 ## Remaining security work
 
+The current `createMcpAgent` wrapper accepts only its documented vision/capabilities options and converts the Browser Run binding into a CDP endpoint. It does not expose the Browser Run `guardrails` launch option. Therefore this example cannot currently enforce a hostname allowlist through the wrapper, and no hostname restriction should be assumed. A reviewed wrapper fork or different integration is required before using this browser with untrusted sites.
+
+The available browser automation tools can navigate and interact with pages. This example does not provide a verified read-only tool mode, per-user permissions, or rate limiting. The bearer token is a shared credential, not individual user identity.
+
 This example adds an authentication gate, but it does not yet impose a browser hostname allowlist, per-user authorization, or rate limiting. Treat the browser as capable of actions on websites. Do not connect it to sensitive accounts or allow unattended actions until those controls and the end-to-end behavior have been independently reviewed.
 
 ## Routes
