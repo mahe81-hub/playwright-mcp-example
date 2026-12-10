@@ -11,7 +11,7 @@ type AppEnv = Env & {
 async function matchesBearerToken(request: Request, expectedToken: string): Promise<boolean> {
   const authorization = request.headers.get("Authorization") ?? "";
   const match = /^Bearer\s+(.+)$/i.exec(authorization);
-  if (!match) return false;
+  if (!match || match[1].length > 4096) return false;
 
   // Compare fixed-length SHA-256 digests to avoid a simple early-exit string comparison.
   const encoder = new TextEncoder();
@@ -44,7 +44,7 @@ export default {
 
     // Fail closed: never expose browser-control tools if the secret is missing.
     const expectedToken = env.MCP_AUTH_TOKEN;
-    if (!expectedToken) {
+    if (!expectedToken || expectedToken.length < 32) {
       return new Response("MCP authentication is not configured", { status: 503 });
     }
 
