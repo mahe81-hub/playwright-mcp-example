@@ -1,111 +1,59 @@
-## Cloudflare Playwright MCP Example
+# Cloudflare Playwright MCP – secured example
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/browser-run/tree/main/examples/playwright-mcp-cloudflare)
+This repository runs Cloudflare's Playwright MCP server on a Cloudflare Worker. It exposes browser-control tools, so **do not deploy it without authentication**.
 
-### Overview
+## Security model
 
-This project demonstrates how to use [Playwright with Cloudflare Workers](https://github.com/cloudflare/browser-run/tree/main/packages/playwright-cloudflare) as a Model Control Protocol (MCP) server using [Cloudflare Playwright MCP](https://github.com/cloudflare/browser-run/tree/main/packages/playwright-mcp-cloudflare).
+- Every MCP endpoint (`/mcp`, `/sse`, and `/sse/message`) requires an HTTP header:
+  `Authorization: Bearer <MCP_AUTH_TOKEN>`.
+- If the Worker secret is missing, the Worker fails closed with HTTP 503. Invalid or missing credentials receive HTTP 401.
+- Never put the token in a URL, source file, Git commit, screenshot, or chat message.
+- This token protects access to the MCP server. It does **not** restrict which websites the browser can visit. Browser hostname guardrails are a separate control and are not configured by this example yet.
 
-It enables AI assistants to control a browser through a set of tools, allowing them to perform web automation tasks like navigation, typing, clicking, and taking screenshots.
+## Install
 
-The server can be used with various AI platforms including Cloudflare AI Playground, Claude Desktop, and GitHub Copilot in VS Code.
+Requires Node.js 18 or newer.
 
-### Deploy
-
-Follow these steps to set up and deploy the project:
-
-1. Install dependencies:
-```bash
-npm ci
-```
-
-2. Deploy to Cloudflare Workers:
+The repository currently has no committed `package-lock.json`. On the first setup, run:
 
 ```bash
-npx wrangler deploy
+npm install
 ```
 
-### Use with Cloudflare AI Playground
+This creates `package-lock.json`. Review and commit that generated lock file. After the lock file is committed, use `npm ci` for clean, reproducible installs.
 
-![alt text](docs/imgs/playground-ai-screenshot.png)
-
-[Cloudflare playground AI](https://playground.ai.cloudflare.com/) is a great way to test MCP servers using LLM models available in Workers AI.
-
-- Navigate to https://playground.ai.cloudflare.com/
-- Ensure model is set to `llama-3.3-70b-instruct-fp8-fast`
-- In **MCP Servers**, set **URL** to `https://[my-mcp-url].workers.dev/sse`
-- Click **Connect**
-- Status should update to **Connected** and it should list 14 available tools
-
-You can now start to interact with the model, and it will run necessary tools to accomplish what was requested.
-
-> [!TIP]
-> For best results, give simple instructions consisting of one single action, e. g., "Create a new todo entry", "Go to cloudflare site", "Take a screenshot"
-
-Example of a conversation:
-
-| Role | Message |
-|------|---------|
-| **User** | Go to demo.playwright.dev/todomvc |
-| **Assistant** | *runs browser_navigate tool*<br> The page has been navigated to https://demo.playwright.dev/todomvc/. The page title is "React • TodoMVC". The page snapshot shows the content of the page, including a heading, a textbox, and several links. |
-| **User** | Create some todo entry |
-| **Assistant** |  *runs browser_type tool*<br> A new todo entry "Buy groceries" has been created. The page snapshot shows the updated content of the page, including the new todo entry. |
-| **User** | Nice. Now create a todo in parrot style |
-| **Assistant** | *runs browser_type tool*<br> A new todo entry "Polly wants a cracker" has been created in parrot style. The page snapshot shows the updated content of the page, including the new todo entry. |
-| **User** | And create another todo in yoda style |
-| **Assistant** | *runs browser_type tool*<br> A new todo entry "A walk, I must take" has been created in Yoda style. The page snapshot shows the updated content of the page, including the new todo entry. |
-| **User** | Take a screenshot |
-| **Assistant** | *runs browser_take_screenshot tool*<br> ![alt text](docs/imgs/todomvc-screenshot-1.png) A screenshot of the current page has been taken. The screenshot is in PNG format and is 56KB in size. |
-| **User** | Now click the checkbox of the parrot todo entry |
-| **Assistant** | *runs browser_clickt tool*<br> The checkbox of the parrot todo entry "Polly wants a cracker" has been clicked. The page snapshot shows the updated content of the page, with the checkbox now checked. |
-| **User** | Take a screenshot |
-| **Assistant** | *runs browser_take_screenshot tool*<br> ![alt text](docs/imgs/todomvc-screenshot-2.png) A screenshot of the current page has been taken. The screenshot is in PNG format and is 58KB in size. |
-| **User** | Remove completed todo entries |
-| **Assistant** | *runs browser_clickt tool*<br> The "Clear completed" button has been clicked. The page snapshot shows the updated content of the page, with the completed todo entry "Polly wants a cracker" removed. |
-| **User** | Take a final screenshot |
-| **Assistant** | *runs browser_take_screenshot tool*<br> ![alt text](docs/imgs/todomvc-screenshot-3.png) A final screenshot of the current page has been taken. The screenshot is in PNG format and is 50KB in size. |
-
-### Use with Claude Desktop
-
-As of now, [Claude Desktop](https://claude.ai/download) only supports local MCP servers. To use `playground-mcp` with Claude Desktop we make use of [mcp-remote](https://github.com/geelen/mcp-remote), a tool that proxies remote MCP servers and exposes them locally. Use the following configuration:
-
-1. Open the configuration file for Claude Desktop.
-2. Add the following JSON snippet under the `mcpServers` section:
-
-```json
-{
-  "mcpServers": {
-    "cloudflare-playwright-mcp": {
-      "command": "npx",
-      "args": [
-        "mcp-remote",
-        "https://[my-mcp-url].workers.dev/sse"
-      ]
-    }
-  }
-}
-```
-
-3. Save the configuration file and **restart** Claude Desktop to apply the changes.
-
-This setup ensures that Claude Desktop can communicate with the Cloudflare Playwright MCP server.
-
-Here's an example of a session opening the TODO demo app, adding "buy lemons" and doing a screenshot, taking advantage of playwright-mcp tools and Browser Rendering:
-
-![alt text](docs/imgs/claudemcp.gif)
-
-### Configure in VSCode
-
-You can install the Playwright MCP server using the [VS Code CLI](https://code.visualstudio.com/docs/configure/command-line):
+Then run the type/build check:
 
 ```bash
-# For VS Code
-code --add-mcp '{"name":"cloudflare-playwright","type":"sse","url":"https://[my-mcp-url].workers.dev/sse"}'
+npm run build
 ```
 
-```bash
-# For VS Code Insiders
-code-insiders --add-mcp '{"name":"cloudflare-playwright","type":"sse","url":"https://[my-mcp-url].workers.dev/sse"}'
-```
+## Configure and deploy
 
-After installation, the Playwright MCP server will be available for use with your GitHub Copilot agent in VS Code.
+Before deployment, verify the Cloudflare account's Browser Run plan, usage limits, and possible charges. This repository does not guarantee that browser usage is free.
+
+1. Deploy the Worker once. Without the secret, its MCP endpoints remain unavailable (HTTP 503).
+2. Set a long, unique secret using the Cloudflare CLI:
+
+   ```bash
+   npx wrangler secret put MCP_AUTH_TOKEN
+   ```
+
+   Enter the secret only into the CLI prompt. Do not commit it.
+3. The secret update deploys the Worker. Confirm that an unauthenticated request receives HTTP 401 (or 503 if the secret is not configured) before connecting any client.
+4. Configure the MCP client to send the static HTTP header `Authorization` with value `Bearer <your-secret>`. Do not paste the secret into a public issue or this README.
+
+Deployment and Browser Run may incur charges depending on the Cloudflare account and usage. Do not deploy until the account's billing and limits have been checked.
+
+## Claude remote connector
+
+Use the Worker URL as the remote MCP server URL and configure the required static header in the connector's authentication/header settings. The exact supported transport and header setup must be tested with the selected Claude client before relying on it. Do not disable authentication to make a connection test pass.
+
+## Remaining security work
+
+This example adds an authentication gate, but it does not yet impose a browser hostname allowlist, per-user authorization, or rate limiting. Treat the browser as capable of actions on websites. Do not connect it to sensitive accounts or allow unattended actions until those controls and the end-to-end behavior have been independently reviewed.
+
+## Routes
+
+- `/mcp` – Streamable HTTP MCP endpoint.
+- `/sse` and `/sse/message` – SSE MCP endpoints.
